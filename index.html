@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oyun Salonu — Çevrimiçi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+/* ===== ROOT ===== */
+:root {
+  --bg: #0c0b0e;
+  --surface: #141318;
+  --surface2: #1c1a22;
+  --border: #2e2a38;
+  --gold: #c9a84c;
+  --gold2: #e8cc7a;
+  --red: #c0392b;
+  --blue: #2980b9;
+  --green: #27ae60;
+  --cream: #f5f0e8;
+  --text: #ddd8cc;
+  --muted: #6b6478;
+  --glow-gold: 0 0 20px rgba(201,168,76,0.3);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Crimson Pro',serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+/* Ornamental background */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, rgba(201,168,76,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 50%, rgba(41,128,185,0.04) 0%, transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+/* ===== SCREENS ===== */
+.screen{display:none;position:relative;z-index:1;min-height:100vh}
+.screen.active{display:flex;flex-direction:column;align-items:center}
+
+/* ===== HEADER ===== */
+.site-header{
+  width:100%;text-align:center;
+  padding:40px 20px 20px;
+  position:relative;
+}
+.site-header::after{
+  content:'';display:block;
+  width:200px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  margin:16px auto 0;
+}
+.site-title{
+  font-family:'Cinzel',serif;
+  font-size:clamp(2.5rem,8vw,4.5rem);
+  font-weight:900;
+  letter-spacing:0.15em;
+  color:var(--gold);
+  text-shadow:0 0 40px rgba(201,168,76,0.4);
+}
+.site-sub{
+  font-size:0.85rem;
+  letter-spacing:0.4em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-top:6px;
+}
+
+/* ===== LOBBY / GAME SELECTION ===== */
+#screen-home{padding-bottom:60px}
+.game-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:20px;
+  width:100%;max-width:780px;
+  padding:0 20px;
+  margin-top:10px;
+}
+.game-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:32px 24px;
+  text-align:center;
+  cursor:pointer;
+  transition:all 0.3s ease;
+  position:relative;
+  overflow:hidden;
+}
+.game-card::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  opacity:0;transition:opacity 0.3s;
+}
+.game-card:hover{
+  border-color:var(--gold);
+  transform:translateY(-4px);
+  box-shadow:var(--glow-gold),0 20px 40px rgba(0,0,0,0.4);
+}
+.game-card:hover::before{opacity:1}
+.game-card-icon{font-size:3.5rem;display:block;margin-bottom:16px;filter:drop-shadow(0 0 10px rgba(201,168,76,0.3))}
+.game-card-title{
+  font-family:'Cinzel',serif;
+  font-size:1.3rem;
+  color:var(--gold2);
+  margin-bottom:8px;
+  letter-spacing:0.1em;
+}
+.game-card-desc{font-size:0.85rem;color:var(--muted);line-height:1.5}
+
+/* ===== CONNECT PANEL ===== */
+.connect-panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:28px;
+  width:100%;max-width:480px;
+  margin:20px;
+  position:relative;
+}
+.connect-panel::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+}
+.panel-title{
+  font-family:'Cinzel',serif;
+  font-size:1rem;
+  color:var(--gold);
+  letter-spacing:0.15em;
+  margin-bottom:18px;
+  text-align:center;
+}
+
+/* INPUTS */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:0.7rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--muted)}
+input[type=text]{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  color:var(--text);
+  font-family:'Crimson Pro',serif;
+  font-size:1rem;
+  padding:10px 14px;
+  width:100%;outline:none;
+  transition:border-color 0.2s;
+}
+input[type=text]:focus{border-color:var(--gold)}
+input[type=text]::placeholder{color:var(--muted)}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:18px;background:var(--surface2);border-radius:8px;padding:4px}
+.tab{
+  flex:1;padding:9px;text-align:center;cursor:pointer;
+  border-radius:6px;font-family:'Cinzel',serif;
+  font-size:0.75rem;letter-spacing:0.1em;
+  color:var(--muted);transition:all 0.2s;
+}
+.tab.active{background:var(--border);color:var(--gold2)}
+
+/* BUTTONS */
+.btn{
+  background:transparent;
+  border:1px solid var(--gold);
+  border-radius:8px;
+  color:var(--gold);
+  font-family:'Cinzel',serif;
+  font-size:0.8rem;
+  letter-spacing:0.1em;
+  padding:12px 24px;
+  cursor:pointer;
+  transition:all 0.25s;
+  width:100%;
+  position:relative;overflow:hidden;
+}
+.btn::after{
+  content:'';position:absolute;
+  inset:0;background:var(--gold);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform 0.25s ease;z-index:0;
+}
+.btn:hover::after{transform:scaleX(1)}
+.btn:hover{color:var(--bg);box-shadow:var(--glow-gold)}
+.btn span{position:relative;z-index:1}
+.btn.secondary{border-color:var(--blue);color:var(--blue)}
+.btn.secondary::after{background:var(--blue)}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.danger::after{background:var(--red)}
+.btn:disabled{opacity:0.35;cursor:not-allowed}
+.btn:disabled::after{display:none}
+.btn-row{display:flex;gap:10px}
+.btn-row .btn{flex:1}
+
+/* ROOM CODE */
+.room-code-box{
+  background:var(--surface2);
+  border:1px solid var(--gold);
+  border-radius:10px;padding:16px;
+  text-align:center;margin:14px 0;
+}
+.room-code-label{font-size:0.65rem;letter-spacing:0.3em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.room-code-val{
+  font-family:'Cinzel',serif;
+  font-size:2.2rem;letter-spacing:0.4em;
+  color:var(--gold2);cursor:pointer;
+}
+.room-code-hint{font-size:0.65rem;color:var(--muted);margin-top:6px}
+
+/* STATUS */
+.status-row{display:flex;align-items:center;gap:8px;font-size:0.7rem;color:var(--muted);margin-top:10px;letter-spacing:0.1em}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.status-dot.connecting{background:#f39c12;animation:blink 0.7s infinite}
+.status-dot.ok{background:var(--green)}
+.status-dot.err{background:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+
+/* DIVIDER */
+.divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:0.65rem;letter-spacing:0.2em;margin:14px 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* WAITING */
+.waiting-dots{display:flex;justify-content:center;gap:10px;margin:20px 0}
+.wd{width:12px;height:12px;border-radius:50%;background:var(--gold);animation:bounce 1.2s ease-in-out infinite}
+.wd:nth-child(2){animation-delay:0.2s}.wd:nth-child(3){animation-delay:0.4s}
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:0.4}50%{transform:translateY(-14px);opacity:1}}
+
+/* ===== GAME HEADER ===== */
+.game-header{
+  display:flex;align-items:center;justify-content:space-between;
+  width:100%;max-width:720px;
+  padding:16px 20px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+}
+.game-title-bar{font-family:'Cinzel',serif;font-size:1rem;color:var(--gold);letter-spacing:0.1em}
+.back-btn{
+  background:none;border:1px solid var(--border);
+  border-radius:6px;color:var(--muted);
+  font-family:'Cinzel',serif;font-size:0.7rem;
+  letter-spacing:0.1em;padding:6px 14px;cursor:pointer;
+  transition:all 0.2s;
+}
+.back-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* SCOREBOARD */
+.scoreboard{
+  display:grid;grid-template-columns:1fr auto 1fr;
+  gap:12px;align-items:center;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:14px 20px;
+  width:100%;max-width:620px;margin:12px 20px;
+}
+.pl{display:flex;flex-direction:column;gap:3px}
+.pl.left{align-items:flex-start}.pl.right{align-items:flex-end}
+.pl-lbl{font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--muted)}
+.pl-name{font-family:'Cinzel',serif;font-size:0.95rem;color:var(--text);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-info{font-size:0.75rem;color:var(--gold2)}
+.vs{font-family:'Cinzel',serif;font-size:1.2rem;color:var(--muted);text-align:center}
+
+/* TURN BAR */
+.turn-bar{
+  width:100%;max-width:620px;margin:0 20px 10px;
+  text-align:center;padding:10px 20px;
+  border-radius:8px;font-size:0.75rem;
+  letter-spacing:0.15em;text-transform:uppercase;
+  background:var(--surface2);border:1px solid var(--border);
+  transition:all 0.3s;
+}
+.turn-bar.my{border-color:var(--green);color:var(--green);background:rgba(39,174,96,0.06)}
+.turn-bar.opp{border-color:var(--red);color:var(--red);background:rgba(192,57,43,0.06)}
+
+/* CHAT */
+.chat-wrap{
+  width:100%;max-width:620px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:14px;margin:10px 20px;
+}
+.chat-title{font-family:'Cinzel',serif;font-size:0.75rem;color:var(--muted);letter-spacing:0.15em;margin-bottom:8px}
+.chat-msgs{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;height:100px;overflow-y:auto;
+  padding:8px 12px;font-size:0.8rem;line-height:1.7;margin-bottom:8px;
+}
+.chat-sys{color:var(--muted);font-style:italic}
+.chat-you{color:var(--green)}
+.chat-opp{color:var(--red)}
+.chat-row{display:flex;gap:8px}
+.chat-row input{flex:1;font-size:0.85rem;padding:7px 12px}
+.chat-send{
+  background:none;border:1px solid var(--gold);
+  border-radius:6px;color:var(--gold);
+  font-family:'Cinzel',serif;font-size:0.7rem;
+  padding:7px 14px;cursor:pointer;white-space:nowrap;transition:all 0.2s;
+}
+.chat-send:hover{background:var(--gold);color:var(--bg)}
+
+/* TOAST */
+#toast{
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--surface);border:1px solid var(--gold);
+  border-radius:8px;padding:12px 22px;
+  font-size:0.8rem;color:var(--gold2);letter-spacing:0.1em;
+  z-index:999;transition:transform 0.3s;white-space:nowrap;
+}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+/* GAMEOVER */
+.go-panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:40px 32px;
+  text-align:center;width:100%;max-width:400px;
+  margin:20px;position:relative;
+}
+.go-panel::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+}
+.go-result{
+  font-family:'Cinzel',serif;
+  font-size:clamp(2.5rem,8vw,4rem);
+  font-weight:900;letter-spacing:0.15em;
+  margin-bottom:10px;
+}
+.go-result.win{color:var(--gold2);text-shadow:0 0 30px rgba(232,204,122,0.5)}
+.go-result.lose{color:var(--red)}
+.go-result.draw{color:var(--blue)}
+.go-sub{font-size:0.85rem;color:var(--muted);letter-spacing:0.1em;margin-bottom:24px}
+
+/* ===== DAMA ===== */
+#dama-board-wrap{
+  display:flex;justify-content:center;
+  padding:0 16px;margin-bottom:10px;width:100%;max-width:520px;
+}
+#dama-board{
+  display:grid;grid-template-columns:repeat(8,1fr);
+  border:2px solid var(--gold);
+  border-radius:8px;overflow:hidden;
+  width:100%;max-width:480px;
+  box-shadow:0 0 30px rgba(201,168,76,0.15);
+}
+.dc{
+  aspect-ratio:1;display:flex;
+  align-items:center;justify-content:center;
+  cursor:pointer;transition:all 0.15s;position:relative;
+}
+.dc.light{background:#d4a96a}
+.dc.dark{background:#7a4e2d}
+.dc.selected{background:rgba(39,174,96,0.7)!important}
+.dc.valid-move{background:rgba(39,174,96,0.35)!important}
+.dc.valid-move::after{
+  content:'';width:30%;height:30%;
+  border-radius:50%;background:rgba(39,174,96,0.8);
+  position:absolute;
+}
+.piece{
+  width:75%;height:75%;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;cursor:pointer;
+  transition:transform 0.15s;
+  box-shadow:0 3px 8px rgba(0,0,0,0.5);
+  position:relative;z-index:1;
+}
+.piece:hover{transform:scale(1.1)}
+.piece.white{background:radial-gradient(circle at 35% 35%,#f5f0e8,#c8c0b0)}
+.piece.black{background:radial-gradient(circle at 35% 35%,#555,#222)}
+.piece.king::after{
+  content:'♛';position:absolute;
+  font-size:0.8em;color:var(--gold2);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+}
+
+/* ===== SATRANÇ ===== */
+#chess-board-wrap{
+  display:flex;justify-content:center;
+  padding:0 16px;margin-bottom:10px;width:100%;max-width:520px;
+}
+#chess-board{
+  display:grid;grid-template-columns:repeat(8,1fr);
+  border:2px solid var(--gold);border-radius:8px;overflow:hidden;
+  width:100%;max-width:480px;
+  box-shadow:0 0 30px rgba(201,168,76,0.15);
+}
+.sq{
+  aspect-ratio:1;display:flex;
+  align-items:center;justify-content:center;
+  cursor:pointer;position:relative;transition:background 0.15s;
+  font-size:clamp(1.2rem,4vw,2rem);
+  user-select:none;
+}
+.sq.light{background:#f0d9b5}
+.sq.dark{background:#b58863}
+.sq.selected{background:rgba(20,160,20,0.6)!important}
+.sq.valid{background:rgba(20,160,20,0.25)!important}
+.sq.valid::after{
+  content:'';width:32%;height:32%;
+  border-radius:50%;background:rgba(20,160,20,0.6);
+  position:absolute;
+}
+.sq.valid.has-piece::after{
+  width:100%;height:100%;border-radius:0;
+  background:rgba(200,20,20,0.25);
+  border:2px solid rgba(200,20,20,0.6);
+}
+.sq.last-move{background:rgba(255,220,0,0.3)!important}
+.sq.in-check{background:rgba(255,0,0,0.4)!important}
+.chess-piece{cursor:pointer;transition:transform 0.15s;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.6))}
+.chess-piece:hover{transform:scale(1.15)}
+.coord-file,.coord-rank{
+  position:absolute;font-size:0.55rem;
+  font-family:'Cinzel',serif;font-weight:700;
+  opacity:0.7;color:inherit;
+}
+.coord-file{bottom:2px;right:3px}
+.coord-rank{top:2px;left:3px}
+
+/* ===== TAVLA ===== */
+#tavla-wrap{
+  display:flex;justify-content:center;
+  padding:0 12px;width:100%;max-width:680px;margin-bottom:10px;
+}
+#tavla-board{
+  background:#5c3317;
+  border:3px solid var(--gold);border-radius:10px;
+  padding:8px;width:100%;max-width:640px;
+  box-shadow:0 0 30px rgba(201,168,76,0.2);
+  position:relative;
+}
+.tavla-inner{
+  display:grid;grid-template-columns:1fr 40px 1fr;
+  gap:4px;
+  background:#3d2008;
+  border-radius:6px;padding:4px;
+}
+.tavla-half{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+.point{
+  display:flex;flex-direction:column;align-items:center;
+  min-height:160px;position:relative;cursor:pointer;
+  border-radius:4px;transition:background 0.15s;padding:2px;
+}
+.point.top{flex-direction:column}
+.point.bottom{flex-direction:column-reverse}
+.point.light-tri{background:linear-gradient(180deg,#c0392b 0%,transparent 70%)}
+.point.dark-tri{background:linear-gradient(180deg,#e8cc7a 0%,transparent 70%)}
+.point.bottom.light-tri{background:linear-gradient(0deg,#c0392b 0%,transparent 70%)}
+.point.bottom.dark-tri{background:linear-gradient(0deg,#e8cc7a 0%,transparent 70%)}
+.point.highlight{background:rgba(39,174,96,0.3)!important;border:1px solid var(--green)}
+.checker{
+  width:90%;max-width:36px;height:28px;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:0.65rem;font-family:'Cinzel',serif;font-weight:700;
+  margin:1px 0;flex-shrink:0;
+  box-shadow:0 2px 5px rgba(0,0,0,0.5);
+  transition:transform 0.15s;
+}
+.checker.white{background:radial-gradient(circle at 35% 35%,#f5f0e8,#c0b8a8);color:#333}
+.checker.black{background:radial-gradient(circle at 35% 35%,#666,#1a1a1a);color:#fff}
+.checker.selected{transform:scale(1.15);box-shadow:0 0 10px var(--green)}
+.bar-col{
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:space-between;
+  background:#2a1505;border-radius:4px;padding:4px 2px;
+}
+.bar-piece{
+  width:32px;height:24px;border-radius:50%;
+  box-shadow:0 2px 5px rgba(0,0,0,0.5);
+}
+.bar-piece.white{background:radial-gradient(circle at 35% 35%,#f5f0e8,#c0b8a8)}
+.bar-piece.black{background:radial-gradient(circle at 35% 35%,#666,#1a1a1a)}
+.point-num{
+  font-family:'Cinzel',serif;font-size:0.5rem;
+  color:rgba(255,255,255,0.3);
+  position:absolute;
+}
+.point.top .point-num{bottom:2px}
+.point.bottom .point-num{top:2px}
+.tavla-dice-area{
+  display:flex;gap:12px;justify-content:center;
+  align-items:center;padding:8px 0;margin:4px 0;
+  flex-wrap:wrap;
+}
+.die{
+  width:44px;height:44px;
+  background:var(--cream);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.6rem;cursor:pointer;
+  box-shadow:0 3px 8px rgba(0,0,0,0.5);
+  transition:all 0.15s;border:2px solid transparent;
+  color:#1a1a1a;
+}
+.die.used{opacity:0.35;cursor:default}
+.die.active{border-color:var(--green);box-shadow:0 0 12px rgba(39,174,96,0.4)}
+.die.selected-die{border-color:var(--gold);box-shadow:0 0 12px rgba(201,168,76,0.5)}
+.tavla-home{
+  display:flex;flex-direction:column;gap:4px;
+  align-items:center;justify-content:center;
+  background:#2a1505;border-radius:4px;padding:4px;
+  min-width:44px;
+}
+.home-piece{
+  width:32px;height:12px;border-radius:6px;
+  margin:1px 0;
+}
+.home-piece.white{background:radial-gradient(circle at 35% 35%,#f5f0e8,#c0b8a8)}
+.home-piece.black{background:radial-gradient(circle at 35% 35%,#666,#1a1a1a)}
+.tavla-controls{
+  display:flex;gap:8px;justify-content:center;
+  flex-wrap:wrap;padding:0 16px;margin-bottom:8px;
+  width:100%;max-width:640px;
+}
+.tav-btn{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:6px;color:var(--text);
+  font-family:'Cinzel',serif;font-size:0.7rem;
+  letter-spacing:0.1em;padding:8px 16px;cursor:pointer;
+  transition:all 0.2s;
+}
+.tav-btn:hover{border-color:var(--gold);color:var(--gold)}
+.tav-btn:disabled{opacity:0.3;cursor:not-allowed}
+
+/* PROMOTION MODAL */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,0.8);
+  display:flex;align-items:center;justify-content:center;
+  z-index:500;
+}
+.modal{
+  background:var(--surface);border:1px solid var(--gold);
+  border-radius:16px;padding:30px;text-align:center;
+}
+.modal h3{font-family:'Cinzel',serif;color:var(--gold);font-size:1.1rem;margin-bottom:16px;letter-spacing:0.1em}
+.promo-pieces{display:flex;gap:12px;justify-content:center}
+.promo-piece{
+  font-size:2.8rem;cursor:pointer;padding:12px;
+  border-radius:8px;border:1px solid var(--border);
+  transition:all 0.2s;
+}
+.promo-piece:hover{border-color:var(--gold);background:var(--surface2)}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- ==================== HOME ==================== -->
+<div id="screen-home" class="screen active">
+  <div class="site-header">
+    <div class="site-title">OYUN SALONU</div>
+    <div class="site-sub">Çevrimiçi · Üyeliksiz · P2P</div>
+  </div>
+
+  <div class="game-grid">
+    <div class="game-card" onclick="selectGame('dama')">
+      <span class="game-card-icon">🔴</span>
+      <div class="game-card-title">Dama</div>
+      <div class="game-card-desc">Klasik 8×8 dama. Taşları al, dama yap, rakibini temizle.</div>
+    </div>
+    <div class="game-card" onclick="selectGame('chess')">
+      <span class="game-card-icon">♟</span>
+      <div class="game-card-title">Satranç</div>
+      <div class="game-card-desc">Tam kurallı satranç. Rok, en passant, terfi dahil.</div>
+    </div>
+    <div class="game-card" onclick="selectGame('tavla')">
+      <span class="game-card-icon">🎲</span>
+      <div class="game-card-title">Tavla</div>
+      <div class="game-card-desc">Türk tavlası. Zar at, taşlarını eve taşı, ilk çıkaran kazan.</div>
+    </div>
+  </div>
+
+  <div class="connect-panel" style="margin-top:24px">
+    <div class="panel-title" id="selected-game-title">— Oyun Seç —</div>
+    <div class="field">
+      <label>Kullanıcı Adı</label>
+      <input type="text" id="username" placeholder="İsminizi girin..." maxlength="18">
+    </div>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('create')">Oda Aç</div>
+      <div class="tab" onclick="switchTab('join')">Katıl</div>
+    </div>
+
+    <!-- CREATE -->
+    <div id="tab-create">
+      <div class="room-code-box" id="rcb" style="display:none">
+        <div class="room-code-label">Oda Kodu — Paylaş</div>
+        <div class="room-code-val" id="rc-val" onclick="copyCode()">———</div>
+        <div class="room-code-hint">Tıklayarak kopyala</div>
+      </div>
+      <button class="btn" onclick="createRoom()" id="btn-create"><span>Oda Oluştur</span></button>
+      <div class="status-row" id="st-create" style="display:none">
+        <div class="status-dot connecting" id="dot-create"></div>
+        <span id="st-create-txt">Bağlanıyor...</span>
+      </div>
+    </div>
+
+    <!-- JOIN -->
+    <div id="tab-join" style="display:none">
+      <div class="field">
+        <label>Oda Kodu</label>
+        <input type="text" id="join-code" placeholder="KOD GİR..." maxlength="6"
+          style="text-transform:uppercase;letter-spacing:0.4em;text-align:center;font-size:1.3rem">
+      </div>
+      <button class="btn secondary" onclick="joinRoom()" id="btn-join"><span>Odaya Katıl</span></button>
+      <div class="status-row" id="st-join" style="display:none">
+        <div class="status-dot connecting" id="dot-join"></div>
+        <span id="st-join-txt">Bağlanıyor...</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== WAITING ==================== -->
+<div id="screen-wait" class="screen">
+  <div class="site-header" style="padding-top:60px">
+    <div class="site-title" style="font-size:2rem">Rakip Bekleniyor</div>
+  </div>
+  <div class="connect-panel">
+    <div class="waiting-dots"><div class="wd"></div><div class="wd"></div><div class="wd"></div></div>
+    <div class="room-code-box">
+      <div class="room-code-label">Bu kodu paylaş</div>
+      <div class="room-code-val" id="wait-code" onclick="copyCode()">———</div>
+      <div class="room-code-hint">Tıklayarak kopyala</div>
+    </div>
+    <button class="btn danger" onclick="leaveToHome()" style="margin-top:12px"><span>İptal</span></button>
+  </div>
+</div>
+
+<!-- ==================== DAMA ==================== -->
+<div id="screen-dama" class="screen">
+  <div class="game-header">
+    <button class="back-btn" onclick="leaveGame()">← Menü</button>
+    <div class="game-title-bar">🔴 DAMA</div>
+    <div style="width:60px"></div>
+  </div>
+  <div class="scoreboard">
+    <div class="pl left">
+      <div class="pl-lbl">Sen</div>
+      <div class="pl-name" id="dama-my-name">—</div>
+      <div class="pl-info" id="dama-my-pieces">12 taş</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="pl right">
+      <div class="pl-lbl">Rakip</div>
+      <div class="pl-name" id="dama-opp-name">—</div>
+      <div class="pl-info" id="dama-opp-pieces">12 taş</div>
+    </div>
+  </div>
+  <div class="turn-bar" id="dama-turn">Yükleniyor...</div>
+  <div id="dama-board-wrap"><div id="dama-board"></div></div>
+  <div class="chat-wrap">
+    <div class="chat-title">SOHBET</div>
+    <div class="chat-msgs" id="dama-chat"></div>
+    <div class="chat-row">
+      <input type="text" id="dama-chat-input" placeholder="Mesaj..." maxlength="80" onkeydown="if(event.key==='Enter')sendChat('dama')">
+      <button class="chat-send" onclick="sendChat('dama')">Gönder</button>
+    </div>
+  </div>
+  <div style="padding:0 16px 30px;width:100%;max-width:620px">
+    <button class="btn danger" onclick="leaveGame()"><span>Oyundan Çık</span></button>
+  </div>
+</div>
+
+<!-- ==================== SATRANÇ ==================== -->
+<div id="screen-chess" class="screen">
+  <div class="game-header">
+    <button class="back-btn" onclick="leaveGame()">← Menü</button>
+    <div class="game-title-bar">♟ SATRANÇ</div>
+    <div style="width:60px"></div>
+  </div>
+  <div class="scoreboard">
+    <div class="pl left">
+      <div class="pl-lbl">Sen</div>
+      <div class="pl-name" id="chess-my-name">—</div>
+      <div class="pl-info" id="chess-my-color">—</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="pl right">
+      <div class="pl-lbl">Rakip</div>
+      <div class="pl-name" id="chess-opp-name">—</div>
+      <div class="pl-info" id="chess-opp-color">—</div>
+    </div>
+  </div>
+  <div class="turn-bar" id="chess-turn">Yükleniyor...</div>
+  <div id="chess-board-wrap"><div id="chess-board"></div></div>
+  <div id="promo-modal" class="modal-bg" style="display:none">
+    <div class="modal">
+      <h3>Terfi — Hangi Taş?</h3>
+      <div class="promo-pieces" id="promo-choices"></div>
+    </div>
+  </div>
+  <div class="chat-wrap">
+    <div class="chat-title">SOHBET</div>
+    <div class="chat-msgs" id="chess-chat"></div>
+    <div class="chat-row">
+      <input type="text" id="chess-chat-input" placeholder="Mesaj..." maxlength="80" onkeydown="if(event.key==='Enter')sendChat('chess')">
+      <button class="chat-send" onclick="sendChat('chess')">Gönder</button>
+    </div>
+  </div>
+  <div style="padding:0 16px 30px;width:100%;max-width:620px">
+    <button class="btn danger" onclick="leaveGame()"><span>Oyundan Çık</span></button>
+  </div>
+</div>
+
+<!-- ==================== TAVLA ==================== -->
+<div id="screen-tavla" class="screen">
+  <div class="game-header">
+    <button class="back-btn" onclick="leaveGame()">← Menü</button>
+    <div class="game-title-bar">🎲 TAVLA</div>
+    <div style="width:60px"></div>
+  </div>
+  <div class="scoreboard">
+    <div class="pl left">
+      <div class="pl-lbl">Sen</div>
+      <div class="pl-name" id="tavla-my-name">—</div>
+      <div class="pl-info" id="tavla-my-info">—</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="pl right">
+      <div class="pl-lbl">Rakip</div>
+      <div class="pl-name" id="tavla-opp-name">—</div>
+      <div class="pl-info" id="tavla-opp-info">—</div>
+    </div>
+  </div>
+  <div class="turn-bar" id="tavla-turn">Yükleniyor...</div>
+  <div class="tavla-dice-area" id="tavla-dice"></div>
+  <div id="tavla-wrap"><div id="tavla-board"></div></div>
+  <div class="tavla-controls">
+    <button class="tav-btn" id="btn-roll" onclick="tavlaRoll()" disabled>🎲 Zar At</button>
+    <button class="tav-btn" id="btn-pass" onclick="tavlaPass()" disabled>Pas Geç</button>
+  </div>
+  <div class="chat-wrap">
+    <div class="chat-title">SOHBET</div>
+    <div class="chat-msgs" id="tavla-chat"></div>
+    <div class="chat-row">
+      <input type="text" id="tavla-chat-input" placeholder="Mesaj..." maxlength="80" onkeydown="if(event.key==='Enter')sendChat('tavla')">
+      <button class="chat-send" onclick="sendChat('tavla')">Gönder</button>
+    </div>
+  </div>
+  <div style="padding:0 16px 30px;width:100%;max-width:620px">
+    <button class="btn danger" onclick="leaveGame()"><span>Oyundan Çık</span></button>
+  </div>
+</div>
+
+<!-- ==================== GAMEOVER ==================== -->
+<div id="screen-gameover" class="screen">
+  <div style="height:80px"></div>
+  <div class="go-panel">
+    <div class="go-result" id="go-result">—</div>
+    <div class="go-sub" id="go-sub"></div>
+    <div class="btn-row">
+      <button class="btn" onclick="requestRematch()"><span>Tekrar</span></button>
+      <button class="btn danger" onclick="leaveToHome()"><span>Menü</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================================================================
+// GLOBAL STATE
+// ================================================================
+let peer=null, conn=null;
+let myName='', oppName='';
+let isHost=false, roomCode='';
+let currentGame=''; // 'dama' | 'chess' | 'tavla'
+let gameActive=false;
+
+// ================================================================
+// SCREENS
+// ================================================================
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{
+    s.classList.remove('active');
+    s.style.display='none';
+  });
+  const el=document.getElementById('screen-'+id);
+  el.style.display='flex'; el.classList.add('active');
+}
+
+// ================================================================
+// LOBBY
+// ================================================================
+let selGame='';
+const GAME_LABELS={'dama':'🔴 Dama','chess':'♟ Satranç','tavla':'🎲 Tavla'};
+
+function selectGame(g){
+  selGame=g;
+  document.getElementById('selected-game-title').textContent=GAME_LABELS[g];
+  document.querySelectorAll('.game-card').forEach(c=>c.style.borderColor='');
+  event.currentTarget.style.borderColor='var(--gold)';
+}
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='create')||(i===1&&t==='join')));
+  document.getElementById('tab-create').style.display=t==='create'?'block':'none';
+  document.getElementById('tab-join').style.display=t==='join'?'block':'none';
+}
+
+function getUser(){
+  const v=document.getElementById('username').value.trim();
+  if(!v){toast('Kullanıcı adı girin!');return null;}
+  return v;
+}
+
+function genCode(){return Math.random().toString(36).substring(2,8).toUpperCase()}
+
+function createRoom(){
+  const name=getUser(); if(!name) return;
+  if(!selGame){toast('Önce oyun seçin!');return;}
+  myName=name; isHost=true; currentGame=selGame;
+  roomCode=genCode();
+  document.getElementById('btn-create').disabled=true;
+  setStatus('create','connecting','Bağlantı kuruluyor...');
+  document.getElementById('st-create').style.display='flex';
+
+  peer=new Peer('SALON-'+roomCode,{host:'0.peerjs.com',port:443,secure:true});
+  peer.on('open',()=>{
+    setStatus('create','ok','Hazır! Kod: '+roomCode);
+    document.getElementById('rcb').style.display='block';
+    document.getElementById('rc-val').textContent=roomCode;
+    document.getElementById('wait-code').textContent=roomCode;
+    showScreen('wait');
+  });
+  peer.on('connection',c=>{conn=c;setupConn();});
+  peer.on('error',e=>{
+    setStatus('create','err','Hata: '+e.type);
+    document.getElementById('btn-create').disabled=false;
+    if(e.type==='unavailable-id'){roomCode=genCode();createRoom();}
+  });
+}
+
+function joinRoom(){
+  const name=getUser(); if(!name) return;
+  const code=document.getElementById('join-code').value.trim().toUpperCase();
+  if(code.length<4){toast('Geçerli kod girin!');return;}
+  myName=name; isHost=false; roomCode=code;
+  document.getElementById('btn-join').disabled=true;
+  setStatus('join','connecting','Bağlanıyor...');
+  document.getElementById('st-join').style.display='flex';
+
+  peer=new Peer(undefined,{host:'0.peerjs.com',port:443,secure:true});
+  peer.on('open',()=>{
+    conn=peer.connect('SALON-'+code,{reliable:true});
+    setupConn();
+    setStatus('join','connecting','Odaya bağlanıyor...');
+  });
+  peer.on('error',e=>{
+    setStatus('join','err','Bağlanamadı');
+    document.getElementById('btn-join').disabled=false;
+    toast('Bağlantı hatası. Kodu kontrol et.');
+  });
+}
+
+function setupConn(){
+  conn.on('open',()=>{
+    if(!isHost) send({type:'hello',name:myName});
+  });
+  conn.on('data',handleMsg);
+  conn.on('close',()=>{
+    if(gameActive){toast('Rakip bağlantıyı kesti!');setTimeout(leaveToHome,2000);}
+  });
+}
+
+function handleMsg(d){
+  switch(d.type){
+    case 'hello':
+      oppName=d.name;
+      if(isHost){
+        send({type:'start',name:myName,game:currentGame});
+        startGame(currentGame);
+      }
+      break;
+    case 'start':
+      oppName=d.name; currentGame=d.game;
+      startGame(currentGame);
+      break;
+    case 'move':
+      handleRemoteMove(d);
+      break;
+    case 'chat':
+      addChat(currentGame,oppName,d.msg,'opp');
+      break;
+    case 'rematch':
+      if(isHost){send({type:'rematch-go',game:currentGame});startGame(currentGame);}
+      break;
+    case 'rematch-go':
+      startGame(currentGame);
+      break;
+    case 'tavla-roll':
+      tavlaRemoteRoll(d.dice);
+      break;
+  }
+}
+
+function send(d){if(conn&&conn.open)conn.send(d);}
+
+function leaveToHome(){
+  gameActive=false;
+  if(conn){conn.close();conn=null;}
+  if(peer){peer.destroy();peer=null;}
+  document.getElementById('btn-create').disabled=false;
+  document.getElementById('btn-join').disabled=false;
+  document.getElementById('rcb').style.display='none';
+  document.getElementById('st-create').style.display='none';
+  document.getElementById('st-join').style.display='none';
+  selGame='';
+  document.getElementById('selected-game-title').textContent='— Oyun Seç —';
+  document.querySelectorAll('.game-card').forEach(c=>c.style.borderColor='');
+  switchTab('create');
+  showScreen('home');
+}
+
+function leaveGame(){leaveToHome();}
+
+function cancelWait(){leaveToHome();}
+
+function copyCode(){
+  navigator.clipboard.writeText(roomCode).then(()=>toast('Kopyalandı: '+roomCode));
+}
+
+function setStatus(p,s,t){
+  document.getElementById('dot-'+p).className='status-dot '+s;
+  document.getElementById('st-'+p+'-txt').textContent=t;
+}
+
+function requestRematch(){
+  if(isHost){send({type:'rematch-go',game:currentGame});startGame(currentGame);}
+  else{send({type:'rematch'});toast('İstek gönderildi...');}
+}
+
+function gameOver(win, sub){
+  gameActive=false;
+  const r=document.getElementById('go-result');
+  r.textContent=win===null?'BERABERE':win?'KAZANDIN!':'KAYBETTİN';
+  r.className='go-result '+(win===null?'draw':win?'win':'lose');
+  document.getElementById('go-sub').textContent=sub||'';
+  showScreen('gameover');
+}
+
+// ================================================================
+// CHAT
+// ================================================================
+function sendChat(game){
+  const inp=document.getElementById(game+'-chat-input');
+  const msg=inp.value.trim(); if(!msg) return;
+  inp.value='';
+  send({type:'chat',msg});
+  addChat(game,'Sen',msg,'you');
+}
+function addChat(game,sender,msg,cls){
+  const box=document.getElementById(game+'-chat');
+  box.innerHTML+=`<div><span class="chat-${cls}">${esc(sender)}:</span> ${esc(msg)}</div>`;
+  box.scrollTop=box.scrollHeight;
+}
+function addSys(game,msg){
+  const box=document.getElementById(game+'-chat');
+  if(!box) return;
+  box.innerHTML+=`<div class="chat-sys">${esc(msg)}</div>`;
+  box.scrollTop=box.scrollHeight;
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// Toast
+let toastT;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+function startGame(g){
+  gameActive=true;
+  document.getElementById(g+'-chat').innerHTML='';
+  if(g==='dama') initDama();
+  if(g==='chess') initChess();
+  if(g==='tavla') initTavla();
+  showScreen(g);
+}
+
+function handleRemoteMove(d){
+  if(currentGame==='dama') damaRemoteMove(d);
+  if(currentGame==='chess') chessRemoteMove(d);
+  if(currentGame==='tavla') tavlaRemoteMove(d);
+}
+
+// ================================================================
+// ================================================================
+//  DAMA
+// ================================================================
+// ================================================================
+let damaBoard=[], damaMyColor='', damaMyTurn=false;
+let damaSelected=null, damaValidMoves=[];
+let damaMustCapture=false, damaChainPiece=null;
+
+function initDama(){
+  damaMyColor = isHost ? 'white' : 'black';
+  damaMyTurn  = isHost; // white goes first
+  damaBoard   = createDamaBoard();
+  damaSelected=null; damaValidMoves=[]; damaChainPiece=null;
+
+  document.getElementById('dama-my-name').textContent=myName;
+  document.getElementById('dama-opp-name').textContent=oppName;
+  document.getElementById('dama-my-pieces').textContent=damaMyColor==='white'?'⚪ Beyaz':'⚫ Siyah';
+  document.getElementById('dama-opp-pieces').textContent=damaMyColor==='white'?'⚫ Siyah':'⚪ Beyaz';
+  renderDama(); updateDamaTurn();
+  addSys('dama','Oyun başladı! '+damaMyColor+' = Sen');
+}
+
+function createDamaBoard(){
+  // 8x8, index 0=top-left; black at rows 0-2, white at rows 5-7
+  const b=Array(64).fill(null);
+  for(let r=0;r<3;r++) for(let c=0;c<8;c++) if((r+c)%2===1) b[r*8+c]={color:'black',king:false};
+  for(let r=5;r<8;r++) for(let c=0;c<8;c++) if((r+c)%2===1) b[r*8+c]={color:'white',king:false};
+  return b;
+}
+
+function renderDama(){
+  const board=document.getElementById('dama-board');
+  board.innerHTML='';
+  const flipped = damaMyColor==='black';
+
+  for(let i=0;i<64;i++){
+    const idx = flipped ? 63-i : i;
+    const r=Math.floor(idx/8), c=idx%8;
+    const isLight=(r+c)%2===0;
+    const cell=document.createElement('div');
+    cell.className='dc '+(isLight?'light':'dark');
+    cell.dataset.idx=idx;
+
+    if(damaSelected===idx) cell.classList.add('selected');
+    if(damaValidMoves.find(m=>m.to===idx)) cell.classList.add('valid-move');
+
+    const piece=damaBoard[idx];
+    if(piece){
+      const p=document.createElement('div');
+      p.className='piece '+piece.color+(piece.king?' king':'');
+      cell.appendChild(p);
+    }
+    cell.onclick=()=>damaClick(idx);
+    board.appendChild(cell);
+  }
+  updateDamaPieces();
+}
+
+function updateDamaPieces(){
+  let myC=0,oppC=0;
+  damaBoard.forEach(p=>{
+    if(!p) return;
+    if(p.color===damaMyColor) myC++;
+    else oppC++;
+  });
+  document.getElementById('dama-my-pieces').textContent=myC+' taş';
+  document.getElementById('dama-opp-pieces').textContent=oppC+' taş';
+}
+
+function updateDamaTurn(){
+  const el=document.getElementById('dama-turn');
+  if(damaMyTurn){
+    el.textContent='▶ Senin sıran';
+    el.className='turn-bar my';
+  } else {
+    el.textContent=oppName+' oynuyor...';
+    el.className='turn-bar opp';
+  }
+}
+
+function damaClick(idx){
+  if(!damaMyTurn||!gameActive) return;
+  const piece=damaBoard[idx];
+
+  // If chain capture in progress, only the chain piece can move
+  if(damaChainPiece!==null && damaChainPiece!==idx && !damaValidMoves.find(m=>m.to===idx)) {
+    damaSelected=damaChainPiece;
+    damaValidMoves=getDamaMoves(damaChainPiece,true);
+    renderDama(); return;
+  }
+
+  // Click on own piece
+  if(piece && piece.color===damaMyColor){
+    damaSelected=idx;
+    const mustCap=damaHasMandatoryCapture(damaMyColor);
+    damaValidMoves=getDamaMoves(idx, mustCap);
+    renderDama(); return;
+  }
+
+  // Click on valid move target
+  if(damaSelected!==null){
+    const move=damaValidMoves.find(m=>m.to===idx);
+    if(move){
+      applyDamaMove(move,true);
+      return;
+    }
+  }
+
+  damaSelected=null; damaValidMoves=[]; renderDama();
+}
+
+function damaHasMandatoryCapture(color){
+  for(let i=0;i<64;i++){
+    const p=damaBoard[i];
+    if(p&&p.color===color&&getDamaMoves(i,true).length>0) return true;
+  }
+  return false;
+}
+
+function getDamaMoves(idx,captureOnly=false){
+  const piece=damaBoard[idx];
+  if(!piece) return [];
+  const r=Math.floor(idx/8), c=idx%8;
+  const dirs=piece.king?[[-1,-1],[-1,1],[1,-1],[1,1]]
+    : piece.color==='white'?[[-1,-1],[-1,1]]:[[1,-1],[1,1]];
+  const moves=[];
+
+  dirs.forEach(([dr,dc])=>{
+    const nr=r+dr, nc=c+dc;
+    if(nr<0||nr>7||nc<0||nc>7) return;
+    const ni=nr*8+nc;
+    const target=damaBoard[ni];
+    if(!target && !captureOnly){
+      moves.push({from:idx,to:ni,cap:null});
+    } else if(target && target.color!==piece.color){
+      const jr=nr+dr, jc=nc+dc;
+      if(jr>=0&&jr<=7&&jc>=0&&jc<=7){
+        const ji=jr*8+jc;
+        if(!damaBoard[ji]) moves.push({from:idx,to:ji,cap:ni});
+      }
+    }
+  });
+  return captureOnly ? moves.filter(m=>m.cap!==null) : moves;
+}
+
+function applyDamaMove(move,isMine){
+  damaBoard[move.to]=damaBoard[move.from];
+  damaBoard[move.from]=null;
+  if(move.cap!==null) damaBoard[move.cap]=null;
+
+  // King promotion
+  const piece=damaBoard[move.to];
+  const r=Math.floor(move.to/8);
+  if(piece.color==='white'&&r===0) piece.king=true;
+  if(piece.color==='black'&&r===7) piece.king=true;
+
+  if(isMine) send({type:'move',move});
+
+  // Chain capture?
+  if(move.cap!==null){
+    const chainMoves=getDamaMoves(move.to,true);
+    if(chainMoves.length>0){
+      damaChainPiece=move.to; damaSelected=move.to; damaValidMoves=chainMoves;
+      renderDama(); return;
+    }
+  }
+
+  damaChainPiece=null; damaSelected=null; damaValidMoves=[];
+  damaMyTurn=!isMine;
+  renderDama(); updateDamaTurn();
+
+  // Check win
+  const myCount=damaBoard.filter(p=>p&&p.color===damaMyColor).length;
+  const oppCount=damaBoard.filter(p=>p&&p.color!==(damaMyColor)).length;
+  if(oppCount===0) gameOver(isMine,'Tüm taşları aldın!');
+  else if(myCount===0) gameOver(!isMine,'Tüm taşların alındı!');
+}
+
+function damaRemoteMove(d){
+  applyDamaMove(d.move,false);
+}
+
+// ================================================================
+// ================================================================
+//  SATRANÇ
+// ================================================================
+// ================================================================
+let chessBoard=[], chessMyColor='', chessMyTurn=false;
+let chessSelected=null, chessValidMoves=[];
+let chessCastling={wK:true,wQR:true,wKR:true,bK:true,bQR:true,bKR:true};
+let chessEnPassant=null; // target square index
+let chessPromoPending=null;
+const PIECES={
+  K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',
+  k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'
+};
+
+function initChess(){
+  chessMyColor=isHost?'white':'black';
+  chessMyTurn=isHost; // white starts
+  chessBoard=createChessBoard();
+  chessCastling={wK:true,wQR:true,wKR:true,bK:true,bQR:true,bKR:true};
+  chessEnPassant=null; chessSelected=null; chessValidMoves=[];
+
+  document.getElementById('chess-my-name').textContent=myName;
+  document.getElementById('chess-opp-name').textContent=oppName;
+  document.getElementById('chess-my-color').textContent=chessMyColor==='white'?'⚪ Beyaz':'⚫ Siyah';
+  document.getElementById('chess-opp-color').textContent=chessMyColor==='white'?'⚫ Siyah':'⚪ Beyaz';
+  renderChess(); updateChessTurn();
+  addSys('chess','Oyun başladı! Sen '+chessMyColor);
+}
+
+function createChessBoard(){
+  const back='rnbqkbnr';
+  const b=Array(64).fill(null);
+  for(let c=0;c<8;c++){
+    b[c]=back[c]; // black back row
+    b[8+c]='p';   // black pawns
+    b[48+c]='P';  // white pawns
+    b[56+c]=back[c].toUpperCase(); // white back row
+  }
+  return b;
+}
+
+function isWhite(p){return p&&p===p.toUpperCase()&&p!==p.toLowerCase()}
+function isBlack(p){return p&&p===p.toLowerCase()}
+function pieceColor(p){if(!p)return null;return isWhite(p)?'white':'black';}
+function sameColor(a,b){return pieceColor(a)===pieceColor(b)}
+function oppColor(c){return c==='white'?'black':'white';}
+
+function renderChess(){
+  const board=document.getElementById('chess-board');
+  board.innerHTML='';
+  const flipped=chessMyColor==='black';
+  const lastMove=window._chessLastMove;
+  const inCheck=chessMyTurn?findKing(chessMyColor,chessBoard):null;
+  const isKingInCheck=inCheck!==null&&isSquareAttacked(inCheck,oppColor(chessMyColor),chessBoard);
+
+  for(let i=0;i<64;i++){
+    const idx=flipped?63-i:i;
+    const r=Math.floor(idx/8), c=idx%8;
+    const isLight=(r+c)%2===0;
+    const sq=document.createElement('div');
+    sq.className='sq '+(isLight?'light':'dark');
+    sq.dataset.idx=idx;
+
+    if(lastMove&&(idx===lastMove.from||idx===lastMove.to)) sq.classList.add('last-move');
+    if(chessSelected===idx) sq.classList.add('selected');
+    const vm=chessValidMoves.find(m=>m.to===idx);
+    if(vm){sq.classList.add('valid');if(chessBoard[idx])sq.classList.add('has-piece');}
+    if(isKingInCheck&&idx===inCheck) sq.classList.add('in-check');
+
+    const piece=chessBoard[idx];
+    if(piece){
+      const p=document.createElement('span');
+      p.className='chess-piece';
+      p.textContent=PIECES[piece];
+      p.style.color=isWhite(piece)?'#f5f0e8':'#1a1212';
+      p.style.textShadow=isWhite(piece)?'0 1px 2px rgba(0,0,0,0.5)':'0 1px 2px rgba(255,255,255,0.2)';
+      sq.appendChild(p);
+    }
+
+    // Coordinates
+    if(c===0){const s=document.createElement('span');s.className='coord-rank';s.textContent=8-r;sq.appendChild(s);}
+    if(r===7){const s=document.createElement('span');s.className='coord-file';s.textContent='abcdefgh'[c];sq.appendChild(s);}
+
+    sq.onclick=()=>chessClick(idx);
+    board.appendChild(sq);
+  }
+}
+
+function updateChessTurn(){
+  const el=document.getElementById('chess-turn');
+  if(chessMyTurn){el.textContent='▶ Senin sıran';el.className='turn-bar my';}
+  else{el.textContent=oppName+' oynuyor...';el.className='turn-bar opp';}
+}
+
+function chessClick(idx){
+  if(!chessMyTurn||!gameActive) return;
+  const piece=chessBoard[idx];
+
+  if(chessSelected!==null){
+    const move=chessValidMoves.find(m=>m.to===idx);
+    if(move){applyChessMove(move,true);return;}
+  }
+
+  if(piece&&pieceColor(piece)===chessMyColor){
+    chessSelected=idx;
+    chessValidMoves=getLegalMoves(idx,chessBoard,chessMyColor);
+    renderChess(); return;
+  }
+  chessSelected=null; chessValidMoves=[]; renderChess();
+}
+
+function getLegalMoves(idx,board,color){
+  const raw=getRawMoves(idx,board);
+  return raw.filter(m=>{
+    const nb=applyMoveToBoard(board,m);
+    const kingIdx=findKing(color,nb);
+    return kingIdx!==null&&!isSquareAttacked(kingIdx,oppColor(color),nb);
+  });
+}
+
+function getRawMoves(idx,board){
+  const piece=board[idx]; if(!piece) return [];
+  const r=Math.floor(idx/8), c=idx%8;
+  const color=pieceColor(piece);
+  const moves=[];
+
+  const slide=(dr,dc)=>{
+    let nr=r+dr,nc=c+dc;
+    while(nr>=0&&nr<8&&nc>=0&&nc<8){
+      const ni=nr*8+nc;
+      if(board[ni]){
+        if(!sameColor(piece,board[ni]))moves.push({from:idx,to:ni});
+        break;
+      }
+      moves.push({from:idx,to:ni});
+      nr+=dr;nc+=dc;
+    }
+  };
+  const jump=(dr,dc)=>{
+    const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<8&&nc>=0&&nc<8){
+      const ni=nr*8+nc;
+      if(!sameColor(piece,board[ni]))moves.push({from:idx,to:ni});
+    }
+  };
+
+  const t=piece.toLowerCase();
+  if(t==='r'||t==='q'){[[0,1],[0,-1],[1,0],[-1,0]].forEach(([a,b])=>slide(a,b));}
+  if(t==='b'||t==='q'){[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>slide(a,b));}
+  if(t==='n'){[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([a,b])=>jump(a,b));}
+  if(t==='k'){
+    [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([a,b])=>jump(a,b));
+    // Castling
+    const canCastle=color==='white'?chessCastling.wK:chessCastling.bK;
+    if(canCastle&&!isSquareAttacked(idx,oppColor(color),board)){
+      const row=color==='white'?7:0;
+      // King side
+      const ksCastle=color==='white'?chessCastling.wKR:chessCastling.bKR;
+      if(ksCastle&&!board[row*8+5]&&!board[row*8+6]&&
+         !isSquareAttacked(row*8+5,oppColor(color),board)&&
+         !isSquareAttacked(row*8+6,oppColor(color),board))
+        moves.push({from:idx,to:row*8+6,castle:'K'});
+      // Queen side
+      const qsCastle=color==='white'?chessCastling.wQR:chessCastling.bQR;
+      if(qsCastle&&!board[row*8+3]&&!board[row*8+2]&&!board[row*8+1]&&
+         !isSquareAttacked(row*8+3,oppColor(color),board)&&
+         !isSquareAttacked(row*8+2,oppColor(color),board))
+        moves.push({from:idx,to:row*8+2,castle:'Q'});
+    }
+  }
+  if(t==='p'){
+    const dir=color==='white'?-1:1;
+    const startRow=color==='white'?6:1;
+    const fwd=idx+dir*8;
+    if(fwd>=0&&fwd<64&&!board[fwd]){
+      moves.push({from:idx,to:fwd,promo:Math.floor(fwd/8)===0||Math.floor(fwd/8)===7});
+      if(r===startRow&&!board[idx+2*dir*8])
+        moves.push({from:idx,to:idx+2*dir*8,ep:true});
+    }
+    [-1,1].forEach(dc=>{
+      const nc2=c+dc; if(nc2<0||nc2>7) return;
+      const cap=fwd-8*dir+dir*8+dc; // = (r+dir)*8+(c+dc)
+      const capIdx=(r+dir)*8+(c+dc);
+      if(capIdx>=0&&capIdx<64){
+        if(board[capIdx]&&!sameColor(piece,board[capIdx]))
+          moves.push({from:idx,to:capIdx,promo:Math.floor(capIdx/8)===0||Math.floor(capIdx/8)===7});
+        if(capIdx===chessEnPassant)
+          moves.push({from:idx,to:capIdx,epCapture:idx+dc});
+      }
+    });
+  }
+  return moves;
+}
+
+function applyMoveToBoard(board,move){
+  const nb=[...board];
+  nb[move.to]=nb[move.from]; nb[move.from]=null;
+  if(move.castle){
+    const row=Math.floor(move.from/8);
+    if(move.castle==='K'){nb[row*8+5]=nb[row*8+7];nb[row*8+7]=null;}
+    else{nb[row*8+3]=nb[row*8+0];nb[row*8+0]=null;}
+  }
+  if(move.epCapture!==undefined) nb[move.epCapture]=null;
+  return nb;
+}
+
+function findKing(color,board){
+  const k=color==='white'?'K':'k';
+  return board.indexOf(k);
+}
+
+function isSquareAttacked(sq,byColor,board){
+  for(let i=0;i<64;i++){
+    const p=board[i]; if(!p||pieceColor(p)!==byColor) continue;
+    const raw=getRawMovesNoSpecial(i,board);
+    if(raw.some(m=>m.to===sq)) return true;
+  }
+  return false;
+}
+
+function getRawMovesNoSpecial(idx,board){
+  const piece=board[idx]; if(!piece) return [];
+  const r=Math.floor(idx/8), c=idx%8;
+  const color=pieceColor(piece);
+  const moves=[];
+  const slide=(dr,dc)=>{let nr=r+dr,nc=c+dc;while(nr>=0&&nr<8&&nc>=0&&nc<8){const ni=nr*8+nc;if(board[ni]){if(!sameColor(piece,board[ni]))moves.push({to:ni});break;}moves.push({to:ni});nr+=dr;nc+=dc;}};
+  const jump=(dr,dc)=>{const nr=r+dr,nc=c+dc;if(nr>=0&&nr<8&&nc>=0&&nc<8){const ni=nr*8+nc;if(!sameColor(piece,board[ni]))moves.push({to:ni});}};
+  const t=piece.toLowerCase();
+  if(t==='r'||t==='q'){[[0,1],[0,-1],[1,0],[-1,0]].forEach(([a,b])=>slide(a,b));}
+  if(t==='b'||t==='q'){[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>slide(a,b));}
+  if(t==='n'){[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([a,b])=>jump(a,b));}
+  if(t==='k'){[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([a,b])=>jump(a,b));}
+  if(t==='p'){const dir=color==='white'?-1:1;[-1,1].forEach(dc=>{const nc2=c+dc;if(nc2>=0&&nc2<8){const ni=(r+dir)*8+nc2;if(ni>=0&&ni<64)moves.push({to:ni});}});}
+  return moves;
+}
+
+function applyChessMove(move,isMine,promoChoice=null){
+  // Handle promotion
+  if(move.promo&&!promoChoice){
+    if(isMine){
+      showPromoModal(chessMyColor,choice=>{
+        applyChessMove(move,isMine,choice);
+      });
+    }
+    return;
+  }
+
+  window._chessLastMove={from:move.from,to:move.to};
+  const nb=applyMoveToBoard(chessBoard,move);
+
+  // Promotion
+  if(move.promo&&promoChoice){
+    const pc=chessMyColor==='white'?promoChoice.toUpperCase():promoChoice.toLowerCase();
+    nb[move.to]=isMine?pc:(chessMyColor==='white'?promoChoice.toLowerCase():promoChoice.toUpperCase());
+  }
+
+  // Update castling rights
+  const piece=chessBoard[move.from];
+  if(piece==='K'){chessCastling.wK=false;chessCastling.wQR=false;chessCastling.wKR=false;}
+  if(piece==='k'){chessCastling.bK=false;chessCastling.bQR=false;chessCastling.bKR=false;}
+  if(move.from===63||move.to===63) chessCastling.wKR=false;
+  if(move.from===56||move.to===56) chessCastling.wQR=false;
+  if(move.from===7||move.to===7) chessCastling.bKR=false;
+  if(move.from===0||move.to===0) chessCastling.bQR=false;
+
+  // En passant target
+  if(piece&&piece.toLowerCase()==='p'&&Math.abs(move.to-move.from)===16)
+    chessEnPassant=(move.from+move.to)/2;
+  else chessEnPassant=null;
+
+  chessBoard=nb;
+
+  if(isMine) send({type:'move',move,promoChoice});
+
+  const nextColor=isMine?oppColor(chessMyColor):chessMyColor;
+  chessMyTurn=!isMine;
+  chessSelected=null; chessValidMoves=[];
+
+  // Check/checkmate/stalemate
+  const kingIdx=findKing(nextColor,chessBoard);
+  const inCheck2=isSquareAttacked(kingIdx,oppColor(nextColor),chessBoard);
+  const hasMoves=chessBoard.some((_,i)=>pieceColor(chessBoard[i])===nextColor&&getLegalMoves(i,chessBoard,nextColor).length>0);
+
+  renderChess(); updateChessTurn();
+
+  if(!hasMoves){
+    if(inCheck2){
+      const iWin=nextColor!==chessMyColor;
+      gameOver(iWin,'Şah mat!');
+    } else {
+      gameOver(null,'Pat — Berabere');
+    }
+  } else if(inCheck2){
+    toast(nextColor===chessMyColor?'Şah!':oppName+' şah çekti!');
+  }
+}
+
+function chessRemoteMove(d){
+  applyChessMove(d.move,false,d.promoChoice);
+}
+
+function showPromoModal(color,cb){
+  const pieces=color==='white'?['Q','R','B','N']:['q','r','b','n'];
+  const modal=document.getElementById('promo-modal');
+  const choices=document.getElementById('promo-choices');
+  choices.innerHTML='';
+  pieces.forEach(p=>{
+    const btn=document.createElement('div');
+    btn.className='promo-piece';
+    btn.textContent=PIECES[p];
+    btn.onclick=()=>{modal.style.display='none';cb(p.toLowerCase());};
+    choices.appendChild(btn);
+  });
+  modal.style.display='flex';
+}
+
+// ================================================================
+// ================================================================
+//  TAVLA
+// ================================================================
+// ================================================================
+// Points 1-24, 0=bar-black, 25=bar-white, 26=home-white, 27=home-black
+// My color: white moves 24->1, black moves 1->24
+let tavlaPoints=[], tavlaMyColor='', tavlaMyTurn=false;
+let tavlaDice=[], tavlaUsedDice=[], tavlaSelected=null, tavlaValidTargets=[];
+
+function initTavla(){
+  tavlaMyColor=isHost?'white':'black';
+  tavlaMyTurn=isHost;
+  tavlaPoints=createTavlaBoard();
+  tavlaDice=[]; tavlaUsedDice=[]; tavlaSelected=null; tavlaValidTargets=[];
+
+  document.getElementById('tavla-my-name').textContent=myName;
+  document.getElementById('tavla-opp-name').textContent=oppName;
+  document.getElementById('tavla-my-info').textContent=tavlaMyColor==='white'?'⚪ Beyaz (24→1)':'⚫ Siyah (1→24)';
+  document.getElementById('tavla-opp-info').textContent=tavlaMyColor==='white'?'⚫ Siyah (1→24)':'⚪ Beyaz (24→1)';
+
+  renderTavla(); updateTavlaTurn();
+  addSys('tavla','Oyun başladı! Sen '+(tavlaMyColor==='white'?'Beyaz':'Siyah'));
+}
+
+function createTavlaBoard(){
+  // Standard backgammon setup
+  // points[0]=bar-black, points[25]=bar-white, points[1..24]
+  const p=Array(28).fill(null).map(()=>({white:0,black:0}));
+  // Standard setup
+  p[24].white=2; p[13].white=5; p[8].white=3; p[6].white=5;
+  p[1].black=2;  p[12].black=5; p[17].black=3; p[19].black=5;
+  return p;
+}
+
+function renderTavla(){
+  const board=document.getElementById('tavla-board');
+  board.innerHTML='';
+
+  // For white: moving 24->1, board displays 13-24 on top, 12-1 on bottom
+  // For black: reverse
+  const isWhite=tavlaMyColor==='white';
+
+  const topPoints=isWhite?[13,14,15,16,17,18,19,20,21,22,23,24]:[12,11,10,9,8,7,6,5,4,3,2,1];
+  const botPoints=isWhite?[12,11,10,9,8,7,6,5,4,3,2,1]:[13,14,15,16,17,18,19,20,21,22,23,24];
+
+  // TOP HALF
+  const topDiv=document.createElement('div');
+  topDiv.style.cssText='display:grid;grid-template-columns:1fr 40px 1fr;gap:4px;margin-bottom:4px';
+
+  const topLeft=makePointGroup(topPoints.slice(0,6),'top');
+  const topBar=makeBar('top');
+  const topRight=makePointGroup(topPoints.slice(6,12),'top');
+  topDiv.appendChild(topLeft); topDiv.appendChild(topBar); topDiv.appendChild(topRight);
+
+  // HOME displays (bear off)
+  const whiteHome=makeHomeCol('white');
+  const blackHome=makeHomeCol('black');
+
+  // BOTTOM HALF
+  const botDiv=document.createElement('div');
+  botDiv.style.cssText='display:grid;grid-template-columns:1fr 40px 1fr;gap:4px;margin-top:4px';
+  const botLeft=makePointGroup(botPoints.slice(0,6),'bottom');
+  const botBar=makeBar('bottom');
+  const botRight=makePointGroup(botPoints.slice(6,12),'bottom');
+  botDiv.appendChild(botLeft); botDiv.appendChild(botBar); botDiv.appendChild(botRight);
+
+  // Outer wrapper
+  const outer=document.createElement('div');
+  outer.style.cssText='display:grid;grid-template-columns:1fr 44px;gap:6px;align-items:center';
+
+  const inner=document.createElement('div');
+  inner.appendChild(topDiv); inner.appendChild(botDiv);
+
+  const homeCol=document.createElement('div');
+  homeCol.style.cssText='display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:4px';
+  homeCol.appendChild(blackHome); homeCol.appendChild(whiteHome);
+
+  outer.appendChild(inner); outer.appendChild(homeCol);
+  board.appendChild(outer);
+}
+
+function makePointGroup(points,pos){
+  const div=document.createElement('div');
+  div.style.cssText='display:grid;grid-template-columns:repeat(6,1fr);gap:2px';
+  points.forEach(pIdx=>{
+    const pt=document.createElement('div');
+    const tri=(pIdx%2===0)?'dark-tri':'light-tri';
+    pt.className=`point ${pos} ${tri}`;
+    pt.dataset.pt=pIdx;
+
+    if(tavlaSelected!==null&&tavlaValidTargets.includes(pIdx)) pt.classList.add('highlight');
+
+    // Number
+    const num=document.createElement('span');
+    num.className='point-num'; num.textContent=pIdx;
+    pt.appendChild(num);
+
+    // Pieces
+    const data=tavlaPoints[pIdx];
+    if(data){
+      ['white','black'].forEach(col=>{
+        for(let i=0;i<data[col];i++){
+          const ch=document.createElement('div');
+          ch.className='checker '+col;
+          if(i===0&&data[col]>5) ch.textContent=data[col];
+          if(i>0&&data[col]>5) continue;
+          pt.appendChild(ch);
+        }
+      });
+    }
+
+    if(tavlaSelected===pIdx) pt.style.background='rgba(201,168,76,0.3)';
+
+    pt.onclick=()=>tavlaClick(pIdx);
+    div.appendChild(pt);
+  });
+  return div;
+}
+
+function makeBar(pos){
+  const div=document.createElement('div');
+  div.style.cssText='background:#2a1505;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px';
+  // bar-white=25, bar-black=0
+  const barIdx=pos==='top'?(tavlaMyColor==='white'?0:25):(tavlaMyColor==='white'?25:0);
+  const data=tavlaPoints[barIdx];
+  if(data){
+    ['white','black'].forEach(col=>{
+      for(let i=0;i<Math.min(data[col],3);i++){
+        const bp=document.createElement('div');
+        bp.className='bar-piece '+col;
+        div.appendChild(bp);
+      }
+    });
+  }
+  // Click bar to move out
+  div.onclick=()=>tavlaClick(barIdx);
+  if(tavlaSelected===barIdx) div.style.background='rgba(201,168,76,0.2)';
+  return div;
+}
+
+function makeHomeCol(color){
+  const div=document.createElement('div');
+  div.className='tavla-home';
+  div.style.height='50%';
+  const count=tavlaPoints[color==='white'?26:27]?.[color]||0;
+  for(let i=0;i<count;i++){
+    const hp=document.createElement('div');
+    hp.className='home-piece '+color;
+    div.appendChild(hp);
+  }
+  const lbl=document.createElement('div');
+  lbl.style.cssText='font-family:Cinzel,serif;font-size:0.55rem;color:rgba(255,255,255,0.3);margin-top:2px';
+  lbl.textContent=count;
+  div.appendChild(lbl);
+  return div;
+}
+
+function updateTavlaTurn(){
+  const el=document.getElementById('tavla-turn');
+  if(tavlaMyTurn){el.textContent='▶ Senin sıran';el.className='turn-bar my';}
+  else{el.textContent=oppName+' oynuyor...';el.className='turn-bar opp';}
+  document.getElementById('btn-roll').disabled=!tavlaMyTurn||tavlaDice.length>0;
+  document.getElementById('btn-pass').disabled=!tavlaMyTurn||tavlaDice.length===0;
+}
+
+function renderDice(){
+  const area=document.getElementById('tavla-dice');
+  const DOTS=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+  area.innerHTML='';
+  tavlaDice.forEach((d,i)=>{
+    const die=document.createElement('div');
+    die.className='die'+(tavlaUsedDice.includes(i)?' used':'');
+    die.textContent=DOTS[d];
+    die.title='Zar: '+d;
+    area.appendChild(die);
+  });
+}
+
+function tavlaRoll(){
+  if(!tavlaMyTurn||!gameActive) return;
+  const dice=[Math.ceil(Math.random()*6),Math.ceil(Math.random()*6)];
+  if(dice[0]===dice[1]) tavlaDice=[dice[0],dice[0],dice[0],dice[0]];
+  else tavlaDice=[...dice];
+  tavlaUsedDice=[];
+  send({type:'tavla-roll',dice:tavlaDice});
+  renderDice(); updateTavlaTurn();
+  addSys('tavla','Zarlar: '+tavlaDice.join(' - '));
+}
+
+function tavlaRemoteRoll(dice){
+  tavlaDice=[...dice]; tavlaUsedDice=[];
+  renderDice(); updateTavlaTurn();
+  addSys('tavla',oppName+' zar attı: '+dice.join(' - '));
+}
+
+function tavlaClick(ptIdx){
+  if(!tavlaMyTurn||!gameActive||tavlaDice.length===0) return;
+  const myBar=tavlaMyColor==='white'?25:0;
+
+  // If I have pieces on bar, must move those first
+  const barCount=tavlaPoints[myBar]?.[tavlaMyColor]||0;
+  if(barCount>0&&ptIdx!==myBar){
+    // compute moves from bar
+    const targets=getTavlaMoves(myBar);
+    if(targets.includes(ptIdx)){
+      applyTavlaMove(myBar,ptIdx,true);
+    } else {
+      tavlaSelected=myBar; tavlaValidTargets=targets;
+      renderTavla(); renderDice();
+    }
+    return;
+  }
+
+  if(tavlaSelected===null){
+    // Select piece
+    const ptData=tavlaPoints[ptIdx];
+    if(!ptData||!ptData[tavlaMyColor]||ptData[tavlaMyColor]===0) return;
+    if(barCount>0&&ptIdx!==myBar) return;
+    const targets=getTavlaMoves(ptIdx);
+    tavlaSelected=ptIdx; tavlaValidTargets=targets;
+    renderTavla(); return;
+  }
+
+  // Move to target
+  if(tavlaValidTargets.includes(ptIdx)){
+    applyTavlaMove(tavlaSelected,ptIdx,true);
+    return;
+  }
+
+  // Reselect
+  tavlaSelected=null; tavlaValidTargets=[];
+  renderTavla();
+  tavlaClick(ptIdx);
+}
+
+function getTavlaMoves(fromPt){
+  const remaining=tavlaDice.filter((_,i)=>!tavlaUsedDice.includes(i));
+  const targets=new Set();
+  const dir=tavlaMyColor==='white'?-1:1; // white: 24->1
+  const myBar=tavlaMyColor==='white'?25:0;
+  const myHome=tavlaMyColor==='white'?26:27;
+  const isFromBar=fromPt===myBar;
+
+  // Check if all my pieces are in home board (bearing off)
+  const canBearOff=allInHome(tavlaMyColor);
+
+  remaining.forEach(d=>{
+    let toPt;
+    if(isFromBar){
+      // Enter from bar
+      toPt=tavlaMyColor==='white'?25-d:d;
+    } else {
+      toPt=fromPt+dir*d;
+    }
+
+    if(canBearOff&&(toPt<1||toPt>24)){
+      targets.add(myHome);
+    } else if(toPt>=1&&toPt<=24){
+      const ptData=tavlaPoints[toPt];
+      const oppCol=tavlaMyColor==='white'?'black':'white';
+      if(!ptData||ptData[oppCol]<=1) targets.add(toPt);
+    }
+  });
+  return [...targets];
+}
+
+function allInHome(color){
+  const homeRange=color==='white'?[1,2,3,4,5,6]:[19,20,21,22,23,24];
+  const bar=color==='white'?25:0;
+  if((tavlaPoints[bar]?.[color]||0)>0) return false;
+  for(let p=1;p<=24;p++){
+    if(homeRange.includes(p)) continue;
+    if((tavlaPoints[p]?.[color]||0)>0) return false;
+  }
+  return true;
+}
+
+function applyTavlaMove(from,to,isMine){
+  const myC=isMine?tavlaMyColor:(tavlaMyColor==='white'?'black':'white');
+  const oppC=myC==='white'?'black':'white';
+  const myBar=myC==='white'?25:0;
+  const oppBar=myC==='white'?0:25;
+  const myHome=myC==='white'?26:27;
+
+  // Find which die to use
+  const dir=myC==='white'?-1:1;
+  const isFromBar=from===(myC==='white'?25:0);
+  const isToHome=to===(myC==='white'?26:27);
+
+  let dieIdx=-1;
+  const remaining=tavlaDice.map((_,i)=>i).filter(i=>!tavlaUsedDice.includes(i));
+
+  if(isToHome){
+    // Bear off: use largest available die or exact
+    remaining.forEach(i=>{
+      const reach=isFromBar?(myC==='white'?25-tavlaDice[i]:tavlaDice[i]):from+dir*tavlaDice[i];
+      if(reach<1||reach>24) dieIdx=i;
+      else if(dieIdx===-1) dieIdx=i;
+    });
+  } else {
+    remaining.forEach(i=>{
+      const reach=isFromBar?(myC==='white'?25-tavlaDice[i]:tavlaDice[i]):from+dir*tavlaDice[i];
+      if(reach===to&&dieIdx===-1) dieIdx=i;
+    });
+  }
+  if(dieIdx===-1) dieIdx=remaining[0];
+
+  // Move piece
+  if(!isFromBar) tavlaPoints[from][myC]=Math.max(0,tavlaPoints[from][myC]-1);
+  else tavlaPoints[from][myC]=Math.max(0,tavlaPoints[from][myC]-1);
+
+  if(isToHome){
+    tavlaPoints[myHome][myC]=(tavlaPoints[myHome][myC]||0)+1;
+  } else {
+    // Hit?
+    if(tavlaPoints[to][oppC]===1){
+      tavlaPoints[to][oppC]=0;
+      tavlaPoints[oppBar][oppC]=(tavlaPoints[oppBar][oppC]||0)+1;
+      addSys('tavla',(isMine?'Sen':'Rakip')+' vurdu!');
+    }
+    tavlaPoints[to][myC]=(tavlaPoints[to][myC]||0)+1;
+  }
+
+  tavlaUsedDice.push(dieIdx);
+  tavlaSelected=null; tavlaValidTargets=[];
+
+  if(isMine) send({type:'move',from,to,color:myC});
+
+  // Check win
+  const homeCount=tavlaPoints[myHome]?.[myC]||0;
+  if(homeCount>=15){
+    gameOver(isMine,'Tüm taşları çıkardın!');
+    return;
+  }
+
+  // Check if any moves remain
+  const remaining2=tavlaDice.filter((_,i)=>!tavlaUsedDice.includes(i));
+  if(remaining2.length===0||!tavlaHasMoves(myC)){
+    // Pass turn
+    setTimeout(()=>{
+      tavlaUsedDice=[]; tavlaDice=[];
+      tavlaMyTurn=!isMine;
+      renderTavla(); renderDice(); updateTavlaTurn();
+      addSys('tavla',isMine?'Sıra rakibe geçti':'Senin sıran!');
+    },400);
+  } else {
+    renderTavla(); renderDice(); updateTavlaTurn();
+  }
+}
+
+function tavlaHasMoves(color){
+  const bar=color==='white'?25:0;
+  const sources=[];
+  if((tavlaPoints[bar]?.[color]||0)>0) sources.push(bar);
+  else for(let i=1;i<=24;i++) if((tavlaPoints[i]?.[color]||0)>0) sources.push(i);
+  return sources.some(s=>getTavlaMoves(s).length>0);
+}
+
+function tavlaPass(){
+  if(!tavlaMyTurn) return;
+  tavlaDice=[]; tavlaUsedDice=[];
+  tavlaMyTurn=false;
+  send({type:'move',from:-1,to:-1,pass:true});
+  renderTavla(); renderDice(); updateTavlaTurn();
+}
+
+function tavlaRemoteMove(d){
+  if(d.pass){
+    tavlaDice=[]; tavlaUsedDice=[];
+    tavlaMyTurn=true;
+    renderTavla(); renderDice(); updateTavlaTurn();
+    return;
+  }
+  applyTavlaMove(d.from,d.to,false);
+}
+
+// Init
+showScreen('home');
+</script>
+</body>
+</html>
